@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love Delivery</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Premium Google Fonts & High-Performance Animation Styling -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Quicksand:wght@300;400;500;600;700&display=swap');
+        
+        .font-cursive {
+            font-family: 'Great Vibes', cursive;
+        }
+        .font-handwritten {
+            font-family: 'Dancing Script', cursive;
+        }
+        .font-body {
+            font-family: 'Quicksand', sans-serif;
+        }
+        
+        /* Glassmorphism styling with hardware-accelerated layer containment */
+        .glass {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 192, 203, 0.22);
+            box-shadow: 0 16px 45px 0 rgba(0, 0, 0, 0.45);
+            transform: translate3d(0, 0, 0);
+            backface-visibility: hidden;
+        }
+
+        .glass-warm {
+            background: rgba(253, 244, 215, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(253, 224, 71, 0.25);
+            box-shadow: 0 16px 45px 0 rgba(0, 0, 0, 0.45);
+            transform: translate3d(0, 0, 0);
+            backface-visibility: hidden;
+        }
+        
+        body {
+            background: radial-gradient(circle, #800020 0%, #4a0012 100%);
+            min-height: 100vh;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* Force hardware compositing on transition elements */
+        .gpu-accelerated {
+            transform: translate3d(0, 0, 0);
+            will-change: transform, opacity;
+            backface-visibility: hidden;
+            perspective: 1000px;
+        }
+        
+        /* Custom scrollbar overlay */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.01);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(244, 63, 94, 0.35);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(244, 63, 94, 0.65);
+        }
+
+        /* Spring-driven transitions */
+        .spring-transition {
+            transition: transform 1.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 1.2s ease;
+        }
+        
+        /* 60fps rotating animation for vinyl */
+        @keyframes spinVinyl {
+            from { transform: translate3d(0,0,0) rotate(0deg); }
+            to { transform: translate3d(0,0,0) rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spinVinyl 14s linear infinite;
+        }
+        
+        /* Floating micro-movement for loaded envelope */
+        @keyframes gentleFloat {
+            0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+            50% { transform: translate3d(0, -6px, 0) rotate(0.5deg); }
+        }
+        .envelope-floating {
+            animation: gentleFloat 5s infinite ease-in-out;
+        }
+        
+        /* Soft pulsing aura */
+        @keyframes pulseSlow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
+            50% { transform: scale(1.03); box-shadow: 0 0 22px 10px rgba(244, 63, 94, 0.15); }
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="font-body select-none">
+
+    <!-- Ambient & Favorite Audio Streams -->
+    <audio id="ambientAudio" loop></audio>
+    <audio id="favoriteAudio" loop></audio>
+
+    <!-- Ultra-Smooth Canvas Particles Layer -->
+    <canvas id="heartsCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Main Viewport Wrap -->
+    <div id="appContainer" class="relative z-10 min-h-screen flex flex-col justify-between p-4 md:p-8">
+        
+        <!-- Header Branding & Controllers -->
+        <header class="w-full flex justify-between items-center pointer-events-none select-none z-30">
+            <div class="font-cursive text-3xl md:text-4xl text-pink-200 tracking-wider">
+                Love Delivery
+            </div>
+            <!-- Global Interactive Audio Widget (revealed after Envelope seal clicked) -->
+            <button id="globalMuteBtn" class="interactive hidden pointer-events-auto w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-pink-200/25 flex items-center justify-center shadow-lg transition-all duration-300 text-white hover:scale-105 active:scale-95">
+                <svg id="volumeIcon" class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <path d="M5 17h-2v-10h2v10zm4-12h-2v14h2v-14zm4 4h-2v6h2v-6zm4-4h-2v14h2v-14zm4 4h-2v6h2v-6z" />
+                </svg>
+                <svg id="volumeMutedIcon" class="hidden w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.03c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- Slides Port Container -->
+        <main id="slidesWrapper" class="relative w-full max-w-5xl mx-auto flex-grow flex items-center justify-center my-6 md:my-10 min-h-[65vh]">
+
+            <!-- SLIDE 1: THE ENVELOPE -->
+            <div id="slide1" class="slide-container gpu-accelerated absolute inset-0 w-full flex items-center justify-center transition-all duration-700 ease-in-out z-10">
+                <div id="envelopeWrapper" class="spring-transition relative w-80 h-56 rounded-2xl flex flex-col justify-center items-center p-6 glass transform -translate-x-[120%] rotate-[-15deg] opacity-0 interactive">
+                    <div class="text-center z-20">
+                        <h2 id="envelopeTitle" class="font-cursive text-4xl text-pink-200 mb-6">For My One and Only</h2>
+                        <button id="sealBtn" class="w-16 h-16 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-3xl border border-pink-200/40 shadow-xl cursor-pointer transition-transform duration-300 transform active:scale-95 animate-bounce">
+                            ❤️
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 2: THE FIRST LETTER -->
+            <div id="slide2" class="slide-container gpu-accelerated absolute inset-0 w-full flex items-center justify-center transition-all duration-700 ease-in-out hidden opacity-0 scale-95 z-0">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center w-full px-4">
+                    <!-- Letter Frame -->
+                    <div class="glass p-6 md:p-8 rounded-2xl max-h-[55vh] md:max-h-[60vh] overflow-y-auto custom-scrollbar flex flex-col justify-between">
+                        <div>
+                            <p id="s2LetterContent" class="font-handwritten text-xl md:text-2xl leading-relaxed text-pink-100 whitespace-pre-wrap">Loading sweet lines...</p>
+                        </div>
+                        <button class="interactive mt-6 self-end px-5 py-2 bg-white/10 hover:bg-white/20 border border-pink-200/25 rounded-full text-xs font-semibold tracking-wider transition-all" onclick="goToNextSlide()">Next Slide →</button>
+                    </div>
+                    <!-- Photo Frame with Blurred Background Aura -->
+                    <div class="flex justify-center relative group">
+                        <div class="absolute -inset-2 bg-gradient-to-tr from-pink-500 to-rose-500 rounded-2xl blur opacity-35 group-hover:opacity-50 transition duration-1000"></div>
+                        <div class="relative glass p-2 rounded-2xl aspect-[3/4] w-64 md:w-72 overflow-hidden shadow-2xl">
+                            <img id="s2PhotoImg" src="" alt="First Memory" class="w-full h-full object-cover rounded-xl pointer-events-none">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 3: DOUBLE PHOTOS & MESSAGE -->
+            <div id="slide3" class="slide-container gpu-accelerated absolute inset-0 w-full flex items-center justify-center transition-all duration-700 ease-in-out hidden opacity-0 scale-95 z-0">
+                <div class="flex flex-col md:flex-row items-center justify-center gap-8 w-full px-4">
+                    <!-- Polaroid Left -->
+                    <div class="interactive glass p-3 bg-stone-50 text-stone-900 rounded-lg shadow-2xl -rotate-3 hover:rotate-0 transition-transform duration-300 w-52 md:w-60">
+                        <div class="aspect-square overflow-hidden bg-stone-200 rounded">
+                            <img id="s3PhotoImg1" src="" alt="Left Polaroid" class="w-full h-full object-cover">
+                        </div>
+                        <p class="font-handwritten text-xl text-center pt-3 text-stone-800">Lovely Eyes</p>
+                    </div>
+                    <!-- Center Message Card -->
+                    <div class="glass p-6 md:p-8 rounded-2xl max-w-md text-center flex flex-col items-center justify-between">
+                        <p id="s3MessageText" class="font-cursive text-3xl md:text-4xl text-pink-200 leading-snug">Loading sweet memory description...</p>
+                        <button class="interactive mt-6 px-5 py-2 bg-white/10 hover:bg-white/20 border border-pink-200/25 rounded-full text-xs font-semibold tracking-wider transition-all" onclick="goToNextSlide()">Next Slide →</button>
+                    </div>
+                    <!-- Polaroid Right -->
+                    <div class="interactive glass p-3 bg-stone-50 text-stone-900 rounded-lg shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-300 w-52 md:w-60">
+                        <div class="aspect-square overflow-hidden bg-stone-200 rounded">
+                            <img id="s3PhotoImg2" src="" alt="Right Polaroid" class="w-full h-full object-cover">
+                        </div>
+                        <p class="font-handwritten text-xl text-center pt-3 text-stone-800">Sweet Smiles</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 4: FLOWERS ACCENT -->
+            <div id="slide4" class="slide-container gpu-accelerated absolute inset-0 w-full flex items-center justify-center transition-all duration-700 ease-in-out hidden opacity-0 scale-95 z-0">
+                <div class="glass-warm p-6 md:p-10 rounded-2xl flex flex-col md:flex-row items-center gap-8 w-full max-w-4xl px-4">
+                    <!-- Flower Graphic / Custom Bouquet -->
+                    <div class="relative group w-64 md:w-80 aspect-[3/4] rounded-xl overflow-hidden shadow-2xl shrink-0">
+                        <div class="absolute -inset-1.5 bg-gradient-to-r from-amber-400 to-yellow-500 rounded-xl blur opacity-30 group-hover:opacity-45 transition duration-1000"></div>
+                        <img id="s4PhotoImg" src="" alt="Bouquet" class="relative w-full h-full object-cover rounded-xl border border-yellow-200/35">
+                    </div>
+                    <div class="flex flex-col justify-between h-full">
+                        <div>
+                            <span class="font-cursive text-4xl text-amber-300 mb-4 block">Kulitleen loves Sunflowers!🌻 Flowers For you!🌻</span>
+                            <p id="s4MessageText" class="font-handwritten text-2xl md:text-3xl text-yellow-100 leading-relaxed whitespace-pre-wrap">Loading floral meanings...</p>
+                        </div>
+                        <button class="interactive mt-8 self-start px-5 py-2 bg-white/10 hover:bg-white/20 border border-yellow-200/25 rounded-full text-xs font-semibold tracking-wider transition-all text-yellow-100" onclick="goToNextSlide()">Next Slide →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 5: INTERACTIVE MUSIC HUB -->
+            <div id="slide5" class="slide-container gpu-accelerated absolute inset-0 w-full flex items-center justify-center transition-all duration-700 ease-in-out hidden opacity-0 scale-95 z-0">
+                <div class="flex flex-col md:flex-row items-center justify-center gap-10 w-full px-4">
+                    <!-- Polaroid Carousel loop -->
+                    <div class="interactive glass p-4 bg-white/5 rounded-2xl flex flex-col items-center w-64 md:w-72 shadow-2xl">
+                        <div class="relative w-full aspect-square overflow-hidden rounded-xl bg-black/10">
+                            <img id="carouselImg1" class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 opacity-100 gpu-accelerated" src="" alt="Carousel Memory Active">
+                            <img id="carouselImg2" class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 opacity-0 gpu-accelerated" src="" alt="Carousel Memory Inactive">
+                        </div>
+                        <span class="font-cursive text-3xl text-pink-200 mt-4 select-none pointer-events-none">My Lovely Kulitleen!</span>
+                    </div>
+
+                    <!-- Vinyl interactive graphic -->
+                    <div id="vinylContainer" class="interactive relative flex flex-col items-center justify-center p-6 bg-black/30 rounded-2xl glass w-72 md:w-80 h-96">
+                        <div class="relative">
+                            <!-- Tone Arm SVG layout -->
+                            <div id="toneArm" class="absolute -top-3 right-8 w-24 h-24 z-20 origin-[78px_14px] transition-transform duration-1000 ease-out pointer-events-none transform rotate-0">
+                                <svg class="w-full h-full" viewBox="0 0 100 100" fill="none">
+                                    <circle cx="80" cy="15" r="8" fill="#cbd5e1" />
+                                    <circle cx="80" cy="15" r="4" fill="#64748b" />
+                                    <path d="M 80 15 L 60 55 L 40 60" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round" fill="none" />
+                                    <rect x="35" y="55" width="8" height="12" rx="1.5" transform="rotate(15 35 55)" fill="#f43f5e" />
+                                </svg>
+                            </div>
+                            <!-- Rotating Vinyl Disc -->
+                            <div id="vinylDisc" class="w-48 h-48 md:w-52 md:h-52 rounded-full bg-stone-950 relative flex items-center justify-center shadow-2xl transition-transform duration-1000 ring-4 ring-white/10 cursor-pointer gpu-accelerated">
+                                <!-- Vinyl Concentric Grooves -->
+                                <div class="absolute inset-2 rounded-full border border-stone-800/80"></div>
+                                <div class="absolute inset-6 rounded-full border border-stone-800/80"></div>
+                                <div class="absolute inset-10 rounded-full border border-stone-800/80"></div>
+                                <div class="absolute inset-14 rounded-full border border-stone-800/80"></div>
+                                <div class="absolute inset-18 rounded-full border border-stone-800/80"></div>
+                                <!-- Center Label -->
+                                <div class="w-16 h-16 md:w-18 md:h-18 rounded-full bg-pink-100 relative overflow-hidden flex items-center justify-center shadow-inner">
+                                    <span class="text-rose-600 text-xl font-bold select-none pointer-events-none">❤️</span>
+                                    <div class="w-2.5 h-2.5 rounded-full bg-black absolute"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-6 text-center">
+                            <p id="trackName" class="font-handwritten text-2xl text-pink-200">Our Favorite Music</p>
+                            <p class="font-body text-xs text-white/50 mt-1">Click record disc to play favorite track</p>
+                            <button class="interactive mt-4 px-5 py-2 bg-white/10 hover:bg-white/20 border border-pink-200/25 rounded-full text-xs font-semibold tracking-wider transition-all" onclick="goToNextSlide()">Next Slide →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 6: THE FINAL NOTE -->
+            <div id="slide6" class="slide-container gpu-accelerated absolute inset-0 w-full flex items-center justify-center transition-all duration-700 ease-in-out hidden opacity-0 scale-95 z-0">
+                <div class="glass p-8 rounded-2xl max-w-2xl text-center flex flex-col items-center gap-6 px-4">
+                    <!-- Circular photo frame with slow pulse breathing aura effect -->
+                    <div class="relative w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-pink-200/40 shadow-inner animate-pulse-slow">
+                        <div class="absolute inset-0 bg-gradient-to-tr from-pink-500/10 to-red-500/10 z-10"></div>
+                        <img id="s6ProfileImg" src="" alt="Our Avatar" class="w-full h-full object-cover rounded-full pointer-events-none">
+                    </div>
+                    <p id="s6FinalLetter" class="font-handwritten text-2xl md:text-3xl text-pink-100 leading-relaxed whitespace-pre-wrap">Loading final letter details...</p>
+                    <span class="font-cursive text-4xl text-pink-300">Infinite Love</span>
+                    
+                    <button class="interactive mt-4 px-5 py-2 bg-white/10 hover:bg-white/20 border border-pink-200/25 rounded-full text-xs font-semibold tracking-wider transition-all" onclick="goToNextSlide()">Loop Back to Start ↺</button>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Bottom Guidance Text / Subtle Interactive Indicators -->
+        <footer class="w-full flex justify-center items-center pointer-events-none select-none z-30">
+            <div id="navigationPrompt" class="text-white/40 text-xs tracking-wider font-body animate-pulse transition-opacity duration-500 opacity-0">
+                Click background canvas to turn pages
+            </div>
+        </footer>
+
+        <!-- Hidden Admin Activation Secret Heart Key -->
+        <div class="fixed bottom-4 right-4 z-40">
+            <button id="adminHeartBtn" class="interactive w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-pink-200/10 flex items-center justify-center opacity-25 hover:opacity-100 transition-opacity duration-300 shadow-md">
+                <span class="text-xs">❤️</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- CUSTOM DIALOG: ENTRY / ENVELOPE SEAL ALERT MODAL -->
+    <div id="sealModal" class="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-opacity duration-500">
+        <div class="glass max-w-md w-full p-8 rounded-2xl text-center transform scale-90 transition-transform duration-500">
+            <span class="text-4xl">💌</span>
+            <h3 class="font-cursive text-4xl text-pink-300 mt-4">A Delivery for You</h3>
+            <p id="sealModalContent" class="font-body text-white/90 my-6 leading-relaxed">Opening safe lines...</p>
+            <button id="closeSealModal" class="interactive px-6 py-2 bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 text-white rounded-full font-body font-semibold shadow-lg shadow-pink-500/20 transition-all">Continue!</button>
+        </div>
+    </div>
+
+    <!-- CUSTOM DIALOG: ADMIN PASSWORD AUTH -->
+    <div id="authModal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="glass max-w-sm w-full p-6 rounded-2xl transform scale-95 transition-transform duration-300 text-center">
+            <span class="text-2xl">🔐</span>
+            <h3 class="font-body font-bold text-lg text-pink-300 mt-2 mb-4">Enter Secret Key</h3>
+            <input type="password" id="authPassword" class="interactive w-full px-4 py-2 bg-black/40 border border-pink-200/20 rounded-lg text-white font-body focus:outline-none focus:border-pink-400 text-center mb-4" placeholder="••••••••">
+            <p id="authError" class="text-red-400 text-xs font-body mb-3 hidden">Invalid passcode. Try again.</p>
+            <div class="flex justify-center gap-3">
+                <button id="cancelAuth" class="interactive px-4 py-1.5 bg-white/10 hover:bg-white/15 text-white/80 rounded-lg text-sm transition-all">Cancel</button>
+                <button id="submitAuth" class="interactive px-4 py-1.5 bg-pink-600 hover:bg-pink-700 text-white rounded-lg text-sm font-semibold transition-all">Verify</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOM DIALOG: SCROLLABLE DYNAMIC CONTENT ADMIN PANEL -->
+    <div id="adminModal" class="fixed inset-0 bg-black/90 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="glass max-w-3xl w-full max-h-[85vh] flex flex-col p-6 rounded-2xl transform scale-95 transition-transform duration-300">
+            <div class="flex justify-between items-center border-b border-pink-200/20 pb-4 mb-4">
+                <h3 class="font-body font-bold text-xl text-pink-300">Administrative Settings Panel</h3>
+                <button id="closeAdmin" class="interactive text-white/60 hover:text-white transition-colors text-xl">✕</button>
+            </div>
+            
+            <!-- Dashboard Controls Inner Form (Scrollable) -->
+            <div class="flex-grow overflow-y-auto pr-2 custom-scrollbar space-y-6 pb-6 text-sm text-white/90">
+                <!-- Audio Config -->
+                <div>
+                    <h4 class="font-semibold text-pink-200 border-l-2 border-pink-500 pl-2 mb-3">Audio Streaming Links</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">Ambient Background Music Track (mp3 / stream URL)</label>
+                            <input type="text" id="admAmbientTrack" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">Vinyl Audio Favorite Track (mp3 / stream URL)</label>
+                            <input type="text" id="admFavoriteTrack" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Slide 1 Envelope Config -->
+                <div>
+                    <h4 class="font-semibold text-pink-200 border-l-2 border-pink-500 pl-2 mb-3">Slide 1: Envelope & Prompt</h4>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">Envelope Label</label>
+                            <input type="text" id="admS1Envelope" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">Popup Modal Welcome Letter</label>
+                            <textarea id="admS1Modal" rows="3" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white custom-scrollbar"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 2 Config -->
+                <div>
+                    <h4 class="font-semibold text-pink-200 border-l-2 border-pink-500 pl-2 mb-3">Slide 2: First Letter & Portrait Photo</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">First Love Letter Text</label>
+                            <textarea id="admS2Letter" rows="5" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white custom-scrollbar"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">Portrait Image URL</label>
+                            <input type="text" id="admS2Photo" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white">
+                            <span class="text-xs text-white/40 mt-1.5 block">Recommended aspect ratio: 3:4.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 3 Config -->
+                <div>
+                    <h4 class="font-semibold text-pink-200 border-l-2 border-pink-500 pl-2 mb-3">Slide 3: Center Message & Flanking Polaroids</h4>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">Center Romantic Phrase</label>
+                            <textarea id="admS3Msg" rows="2" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white custom-scrollbar"></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs text-white/60 mb-1">Left Polaroid Image URL</label>
+                                <input type="text" id="admS3Photo1" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-white/60 mb-1">Right Polaroid Image URL</label>
+                                <input type="text" id="admS3Photo2" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 4 Config -->
+                <div>
+                    <h4 class="font-semibold text-pink-200 border-l-2 border-pink-500 pl-2 mb-3">Slide 4: Flower Significances</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">Floral Significance Image URL</label>
+                            <input type="text" id="admS4Photo" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">Significance Explanation Text</label>
+                            <textarea id="admS4Msg" rows="3" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white custom-scrollbar"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 5 Carousel URLs Config -->
+                <div>
+                    <h4 class="font-semibold text-pink-200 border-l-2 border-pink-500 pl-2 mb-3">Slide 5: Carousel Memory Images</h4>
+                    <div>
+                        <label class="block text-xs text-white/60 mb-1">Carousel Image List (one full URL per line, supports up to 50 items)</label>
+                        <textarea id="admS5Carousel" rows="6" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white font-mono custom-scrollbar" placeholder="https://domain.com/photo1.jpg"></textarea>
+                    </div>
+                </div>
+
+                <!-- Slide 6 Config -->
+                <div>
+                    <h4 class="font-semibold text-pink-200 border-l-2 border-pink-500 pl-2 mb-3">Slide 6: Final Note & Profile Photo</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">Final Love Note Details</label>
+                            <textarea id="admS6FinalLetter" rows="3" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white custom-scrollbar"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-white/60 mb-1">Profile / Avatar Image URL</label>
+                            <input type="text" id="admS6Profile" class="interactive w-full px-3 py-1.5 bg-black/40 border border-pink-200/10 rounded focus:outline-none focus:border-pink-400 text-xs text-white">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Admin Actions Form controls footer -->
+            <div class="flex justify-between items-center border-t border-pink-200/20 pt-4 mt-auto">
+                <button id="resetAdmin" class="interactive px-4 py-2 bg-red-600/25 hover:bg-red-600/40 border border-red-500/20 text-red-100 rounded-lg text-xs font-semibold transition-all">Reset Default Content</button>
+                <div class="flex gap-2">
+                    <button id="cancelAdmin" class="interactive px-4 py-2 bg-white/10 hover:bg-white/15 text-white/80 rounded-lg text-xs transition-all">Cancel</button>
+                    <button id="saveAdmin" class="interactive px-4 py-2 bg-pink-600 hover:bg-pink-700 text-white rounded-lg text-xs font-semibold transition-all">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTROL & RENDERING LOGIC SCRIPT -->
+    <script>
+        // High-Quality Default Storage State
+        const defaultState = {
+            ambientAudioUrl: "Coldplay - Sparks - Instrumental (NO VOICE!).mp3",
+            favoriteAudioUrl: "Ed Sheeran - Tenerife Sea (Official Lyric Video).mp3",
+            slide1: {
+                envelopeText: "To My One and Only",
+                modalText: "You are my Everything... my today, and all of my tomorrows. Welcome to a tiny digital landscape made entirely of the memories we share. Click below to begin."
+            },
+            slide2: {
+                letter: "My Dearest,\n\nFrom the moment you walked into my life, everything fell into place. Your smile became my constant compass, and your voice became the sweet melody that calms all storms. Every conversation, every shared laugh, and every quiet space between us is etched into my soul.\n\nThank you for sharing your heart with me. Here's to us, our endless adventures, and a love that grows deeper with every passing season.",
+                photoUrl: "1.jpg"
+            },
+            slide3: {
+                message: "Every moment with you is like a beautiful dream I never want to wake up from.",
+                photo1: "3.jpg",
+                photo2: "4.jpg"
+            },
+            slide4: {
+                message: "This bouquet represents the warmth, vibrant colors, and pure joy you bring to my heart daily. May our love continue to bloom, stronger and deeper, through every single season we explore together.",
+                photoUrl: "https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&q=80&w=600"
+            },
+            slide5: {
+                carouselUrls: [
+                    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=400",
+                    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=400",
+                    "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=400",
+                    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400",
+                    "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&q=80&w=400"
+                ]
+            },
+            slide6: {
+                finalLetter: "As we turn the final page of this safe digital letter, please remember that this is simply a tiny snapshot of a gorgeous journey that stretches infinitely ahead. Thank you for being my person. I love you, now and forever.",
+                profileUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=200"
+            }
+        };
+
+        let appState = {};
+        let currentSlide = 0;
+        let isMuted = false;
+        let isFavoritePlaying = false;
+        let ambientPlayingBeforeVinyl = false;
+        let carouselIndex = 0;
+        let carouselInterval = null;
+        let activeCarouselImgElement = 1;
+
+        // Load & Initialize Storage State
+        function loadState() {
+            const savedData = localStorage.getItem('love_delivery_data');
+            if (savedData) {
+                try {
+                    appState = JSON.parse(savedData);
+                } catch (e) {
+                    console.error("Failed to parse stored state. Defaulting...", e);
+                    appState = JSON.parse(JSON.stringify(defaultState));
+                }
+            } else {
+                appState = JSON.parse(JSON.stringify(defaultState));
+                localStorage.setItem('love_delivery_data', JSON.stringify(defaultState));
+            }
+        }
+
+        // Render UI Elements Dynamically Based on Active State
+        function renderUI() {
+            // Setup Media Links
+            document.getElementById('ambientAudio').src = appState.ambientAudioUrl;
+            document.getElementById('favoriteAudio').src = appState.favoriteAudioUrl;
+
+            // Slide 1
+            document.getElementById('envelopeTitle').textContent = appState.slide1.envelopeText;
+            document.getElementById('sealModalContent').textContent = appState.slide1.modalText;
+
+            // Slide 2
+            document.getElementById('s2LetterContent').textContent = appState.slide2.letter;
+            document.getElementById('s2PhotoImg').src = appState.slide2.photoUrl;
+
+            // Slide 3
+            document.getElementById('s3MessageText').textContent = appState.slide3.message;
+            document.getElementById('s3PhotoImg1').src = appState.slide3.photo1;
+            document.getElementById('s3PhotoImg2').src = appState.slide3.photo2;
+
+            // Slide 4
+            document.getElementById('s4MessageText').textContent = appState.slide4.message;
+            document.getElementById('s4PhotoImg').src = appState.slide4.photoUrl;
+
+            // Slide 5
+            resetCarousel();
+
+            // Slide 6
+            document.getElementById('s6FinalLetter').textContent = appState.slide6.finalLetter;
+            document.getElementById('s6ProfileImg').src = appState.slide6.profileUrl;
+        }
+
+        // Smooth GPU-Accelerated Slide Navigation Control
+        function showSlide(index) {
+            // Reset favorite vinyl player when navigating away from slide 5
+            if (currentSlide === 4 && index !== 4) {
+                const favAudio = document.getElementById('favoriteAudio');
+                const ambAudio = document.getElementById('ambientAudio');
+                
+                favAudio.pause();
+                isFavoritePlaying = false;
+                document.getElementById('vinylDisc').classList.remove('animate-spin-slow');
+                document.getElementById('toneArm').style.transform = 'rotate(0deg)';
+                
+                if (ambientPlayingBeforeVinyl && !isMuted) {
+                    ambAudio.play().catch(e => console.log("Ambient Audio Play block: ", e));
+                }
+            }
+
+            const slides = document.querySelectorAll('.slide-container');
+            slides.forEach((slide, idx) => {
+                if (idx === index) {
+                    slide.classList.remove('hidden');
+                    // Force a layout reflow to trigger smooth transition logic
+                    void slide.offsetWidth;
+                    slide.classList.remove('opacity-0', 'scale-95', 'z-0');
+                    slide.classList.add('opacity-100', 'scale-100', 'z-10');
+                } else {
+                    slide.classList.add('opacity-0', 'scale-95', 'z-0');
+                    slide.classList.remove('opacity-100', 'scale-100', 'z-10');
+                    setTimeout(() => {
+                        if (currentSlide !== idx) {
+                            slide.classList.add('hidden');
+                        }
+                    }, 700);
+                }
+            });
+
+            currentSlide = index;
+
+            // Toggle navigation prompt visibility
+            const prompt = document.getElementById('navigationPrompt');
+            if (currentSlide > 0) {
+                prompt.classList.remove('opacity-0');
+                prompt.classList.add('opacity-100');
+            } else {
+                prompt.classList.remove('opacity-100');
+                prompt.classList.add('opacity-0');
+            }
+        }
+
+        function goToNextSlide() {
+            if (currentSlide === 0) return; // Prevent user from manually advancing slide 1 before opening letter seal
+            const nextIdx = (currentSlide + 1) % 6;
+            showSlide(nextIdx === 0 ? 1 : nextIdx); // Seamlessly loop back to Slide 2
+        }
+
+        // Ultra-Smooth 60fps Canvas Hearts Generator
+        let canvas, ctx;
+        let hearts = [];
+        let animationFrameId;
+
+        function initHeartsCanvas() {
+            canvas = document.getElementById('heartsCanvas');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            // Populate initial coordinates throughout screen space
+            for (let i = 0; i < 20; i++) {
+                hearts.push(new Heart(true));
+            }
+
+            animateHearts();
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Heart {
+            constructor(randomY = false) {
+                this.reset(randomY);
+            }
+            reset(randomY = false) {
+                this.x = Math.random() * canvas.width;
+                this.y = randomY ? Math.random() * canvas.height : canvas.height + 20;
+                this.size = Math.random() * 12 + 10; // 10 to 22 size distribution
+                this.speed = Math.random() * 1.2 + 0.6; // slow rising speed
+                this.opacity = Math.random() * 0.35 + 0.15;
+                this.angle = Math.random() * Math.PI * 2;
+                this.wobbleSpeed = Math.random() * 0.015 + 0.005;
+                this.wobbleRange = Math.random() * 0.6 + 0.2;
+            }
+            update() {
+                this.y -= this.speed;
+                this.angle += this.wobbleSpeed;
+                this.x += Math.sin(this.angle) * this.wobbleRange;
+
+                if (this.y < -30) {
+                    this.reset();
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.font = `${this.size}px Arial`;
+                ctx.fillText('❤️', this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        function animateHearts() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Periodically check context counts
+            if (hearts.length < 35 && Math.random() < 0.02) {
+                hearts.push(new Heart());
+            }
+
+            for (let heart of hearts) {
+                heart.update();
+                heart.draw();
+            }
+            animationFrameId = requestAnimationFrame(animateHearts);
+        }
+
+        // Slide 5 Polaroid Carousel Loop Execution
+        function resetCarousel() {
+            if (carouselInterval) clearInterval(carouselInterval);
+            carouselIndex = 0;
+            const urls = appState.slide5.carouselUrls;
+            
+            const img1 = document.getElementById('carouselImg1');
+            const img2 = document.getElementById('carouselImg2');
+
+            if (urls && urls.length > 0) {
+                img1.src = urls[0];
+                img1.classList.remove('opacity-0');
+                img1.classList.add('opacity-100');
+                
+                img2.src = urls[1] || urls[0];
+                img2.classList.add('opacity-0');
+                img2.classList.remove('opacity-100');
+                
+                activeCarouselImgElement = 1;
+
+                if (urls.length > 1) {
+                    carouselInterval = setInterval(updateCarousel, 3500);
+                }
+            }
+        }
+
+        function updateCarousel() {
+            const urls = appState.slide5.carouselUrls;
+            if (!urls || urls.length <= 1) return;
+            
+            carouselIndex = (carouselIndex + 1) % urls.length;
+            const nextUrl = urls[carouselIndex];
+            
+            if (activeCarouselImgElement === 1) {
+                const img2 = document.getElementById('carouselImg2');
+                img2.src = nextUrl;
+                img2.onload = () => {
+                    img2.classList.remove('opacity-0');
+                    img2.classList.add('opacity-100');
+                    document.getElementById('carouselImg1').classList.remove('opacity-100');
+                    document.getElementById('carouselImg1').classList.add('opacity-0');
+                    activeCarouselImgElement = 2;
+                };
+            } else {
+                const img1 = document.getElementById('carouselImg1');
+                img1.src = nextUrl;
+                img1.onload = () => {
+                    img1.classList.remove('opacity-0');
+                    img1.classList.add('opacity-100');
+                    document.getElementById('carouselImg2').classList.remove('opacity-100');
+                    document.getElementById('carouselImg2').classList.add('opacity-0');
+                    activeCarouselImgElement = 1;
+                };
+            }
+        }
+
+        // Vinyl Player Interaction Logic
+        function toggleVinyl() {
+            const favAudio = document.getElementById('favoriteAudio');
+            const ambAudio = document.getElementById('ambientAudio');
+            
+            if (isFavoritePlaying) {
+                favAudio.pause();
+                isFavoritePlaying = false;
+                document.getElementById('vinylDisc').classList.remove('animate-spin-slow');
+                document.getElementById('toneArm').style.transform = 'rotate(0deg)';
+                
+                if (ambientPlayingBeforeVinyl && !isMuted) {
+                    ambAudio.play().catch(e => console.log("Ambient Audio Play block: ", e));
+                }
+            } else {
+                ambientPlayingBeforeVinyl = !ambAudio.paused;
+                ambAudio.pause();
+                
+                favAudio.play()
+                    .then(() => {
+                        isFavoritePlaying = true;
+                        document.getElementById('vinylDisc').classList.add('animate-spin-slow');
+                        document.getElementById('toneArm').style.transform = 'rotate(22deg)';
+                    })
+                    .catch(e => {
+                        console.error("Favorite track stream failed to load", e);
+                    });
+            }
+        }
+
+        // Master Control Administration Handlers
+        function verifyAuth() {
+            const pass = document.getElementById('authPassword').value;
+            if (pass === "Matchu123") {
+                closeModal('authModal');
+                document.getElementById('authPassword').value = '';
+                document.getElementById('authError').classList.add('hidden');
+                openAdminPanel();
+            } else {
+                document.getElementById('authError').classList.remove('hidden');
+            }
+        }
+
+        function openAdminPanel() {
+            // Pre-populate input fields
+            document.getElementById('admAmbientTrack').value = appState.ambientAudioUrl;
+            document.getElementById('admFavoriteTrack').value = appState.favoriteAudioUrl;
+            document.getElementById('admS1Envelope').value = appState.slide1.envelopeText;
+            document.getElementById('admS1Modal').value = appState.slide1.modalText;
+            document.getElementById('admS2Letter').value = appState.slide2.letter;
+            document.getElementById('admS2Photo').value = appState.slide2.photoUrl;
+            document.getElementById('admS3Msg').value = appState.slide3.message;
+            document.getElementById('admS3Photo1').value = appState.slide3.photo1;
+            document.getElementById('admS3Photo2').value = appState.slide3.photo2;
+            document.getElementById('admS4Photo').value = appState.slide4.photoUrl;
+            document.getElementById('admS4Msg').value = appState.slide4.message;
+            document.getElementById('admS5Carousel').value = appState.slide5.carouselUrls.join('\n');
+            document.getElementById('admS6FinalLetter').value = appState.slide6.finalLetter;
+            document.getElementById('admS6Profile').value = appState.slide6.profileUrl;
+
+            openModal('adminModal');
+        }
+
+        function saveAdminSettings() {
+            appState.ambientAudioUrl = document.getElementById('admAmbientTrack').value;
+            appState.favoriteAudioUrl = document.getElementById('admFavoriteTrack').value;
+            appState.slide1.envelopeText = document.getElementById('admS1Envelope').value;
+            appState.slide1.modalText = document.getElementById('admS1Modal').value;
+            appState.slide2.letter = document.getElementById('admS2Letter').value;
+            appState.slide2.photoUrl = document.getElementById('admS2Photo').value;
+            appState.slide3.message = document.getElementById('admS3Msg').value;
+            appState.slide3.photo1 = document.getElementById('admS3Photo1').value;
+            appState.slide3.photo2 = document.getElementById('admS3Photo2').value;
+            appState.slide4.photoUrl = document.getElementById('admS4Photo').value;
+            appState.slide4.message = document.getElementById('admS4Msg').value;
+            
+            // Clean & Split bulk links textarea into Array items
+            const carouselInput = document.getElementById('admS5Carousel').value;
+            appState.slide5.carouselUrls = carouselInput.split('\n')
+                .map(link => link.trim())
+                .filter(link => link.length > 0);
+
+            appState.slide6.finalLetter = document.getElementById('admS6FinalLetter').value;
+            appState.slide6.profileUrl = document.getElementById('admS6Profile').value;
+
+            // Save immediately to localStorage
+            localStorage.setItem('love_delivery_data', JSON.stringify(appState));
+            
+            // Smoothly render updates on the fly without refreshing current slide
+            renderUI();
+            closeModal('adminModal');
+        }
+
+        function restoreDefaults() {
+            if (confirm("Restore original romance memories? This will overwrite your current settings.")) {
+                appState = JSON.parse(JSON.stringify(defaultState));
+                localStorage.setItem('love_delivery_data', JSON.stringify(defaultState));
+                renderUI();
+                closeModal('adminModal');
+            }
+        }
+
+        // Shared Modal Controllers
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+            modal.querySelector('.transform').classList.remove('scale-90', 'scale-95');
+            modal.querySelector('.transform').classList.add('scale-100');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.classList.remove('opacity-100', 'pointer-events-auto');
+            modal.querySelector('.transform').classList.add('scale-95');
+            modal.querySelector('.transform').classList.remove('scale-100');
+        }
+
+        // Event Listeners Mapping
+        window.addEventListener('load', () => {
+            loadState();
+            renderUI();
+            initHeartsCanvas();
+
+            // Trigger smooth slide-in entry followed by an idle floating animation
+            setTimeout(() => {
+                const env = document.getElementById('envelopeWrapper');
+                env.classList.remove('-translate-x-[120%]', 'rotate-[-15deg]', 'opacity-0');
+                env.classList.add('translate-x-0', 'rotate-0', 'opacity-100');
+                
+                // Once slide-in finishes, activate infinite soft float loop
+                setTimeout(() => {
+                    env.classList.add('envelope-floating');
+                }, 1200);
+            }, 300);
+        });
+
+        // Global Tap-to-Advance on non-interactive regions
+        document.getElementById('appContainer').addEventListener('click', (e) => {
+            if (e.target.closest('.interactive') || e.target.closest('#sealModal') || e.target.closest('#authModal') || e.target.closest('#adminModal')) {
+                return;
+            }
+            goToNextSlide();
+        });
+
+        // Interactive Button Event Mapping
+        document.getElementById('sealBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            openModal('sealModal');
+            
+            // Start background stream audio loop
+            const amb = document.getElementById('ambientAudio');
+            amb.volume = 0.55;
+            amb.play().catch(err => {
+                console.log("Audio autoplay prevented. Sound will resume after interaction.", err);
+            });
+        });
+
+        document.getElementById('closeSealModal').addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeModal('sealModal');
+            // Unveil floating master audio controllers
+            document.getElementById('globalMuteBtn').classList.remove('hidden');
+            showSlide(1);
+        });
+
+        document.getElementById('globalMuteBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            isMuted = !isMuted;
+
+            document.getElementById('ambientAudio').muted = isMuted;
+            document.getElementById('favoriteAudio').muted = isMuted;
+
+            const iconOn = document.getElementById('volumeIcon');
+            const iconMuted = document.getElementById('volumeMutedIcon');
+
+            if (isMuted) {
+                iconOn.classList.add('hidden');
+                iconMuted.classList.remove('hidden');
+            } else {
+                iconOn.classList.remove('hidden');
+                iconMuted.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('vinylDisc').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleVinyl();
+        });
+
+        // Prevent standard background navigation on Slide 5 carousel container click
+        document.querySelectorAll('.interactive').forEach(el => {
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+        });
+
+        // Secrets Authentication Dialog controls
+        document.getElementById('adminHeartBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            openModal('authModal');
+            document.getElementById('authPassword').focus();
+        });
+
+        document.getElementById('cancelAuth').addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeModal('authModal');
+        });
+
+        document.getElementById('submitAuth').addEventListener('click', (e) => {
+            e.stopPropagation();
+            verifyAuth();
+        });
+
+        document.getElementById('authPassword').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.stopPropagation();
+                verifyAuth();
+            }
+        });
+
+        // Control Dashboard Controls Configuration
+        document.getElementById('closeAdmin').addEventListener('click', () => closeModal('adminModal'));
+        document.getElementById('cancelAdmin').addEventListener('click', () => closeModal('adminModal'));
+        document.getElementById('saveAdmin').addEventListener('click', saveAdminSettings);
+        document.getElementById('resetAdmin').addEventListener('click', restoreDefaults);
+
+    </script>
+</body>
+</html>
